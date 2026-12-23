@@ -1,0 +1,17 @@
+---
+/** Section heading that branches off the bronze trace. */
+---
+
+<h2>
+	<svg viewBox="0 0 34 26" width="34" height="26" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+		<path d="M.6 0L13.6 13H23"></path>
+		<circle cx="27" cy="13" r="4"></circle>
+	</svg>
+	<slot />
+</h2>
+
+<style>
+	h2 { position: relative; font: 500 clamp(1.5rem, 3vw, 2.125rem)/1.2 var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); }
+	svg { position: absolute; left: -2.5rem; top: calc(0.6em - 13px); max-width: none; color: var(--bronze); }
+	@media (max-width: 56rem) { svg { display: none; } }
+</style>

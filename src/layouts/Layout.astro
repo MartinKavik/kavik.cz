@@ -1,0 +1,40 @@
+---
+import '../styles/global.css';
+
+interface Props { title?: string; noindex?: boolean }
+
+const { title = 'Martin Kavík — Senior Developer, Designer, Toolmaker', noindex = false } = Astro.props;
+const description = '15+ years of building software, with a love for design and hardware. Creator of open-source frameworks and the Boon language.';
+const image = new URL('/images/og-image.png', Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		{noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />}
+		<meta property="og:type" content="website" />
+		<meta property="og:url" content={Astro.site} />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:image" content={image} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content="Martin Kavík, with a stone bust of him" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<link rel="icon" type="image/png" href="/favicon.png" />
+		<script is:inline>
+			// Runs before the first paint: saved choice first, then the system setting.
+			document.documentElement.classList.toggle(
+				'theme-dark',
+				(localStorage.getItem('theme') ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')) === 'dark',
+			);
+		</script>
+	</head>
+	<body>
+		<slot />
+	</body>
+</html>

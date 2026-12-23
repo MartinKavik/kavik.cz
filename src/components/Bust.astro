@@ -1,0 +1,173 @@
+---
+// The bust, in basalt and marble. The layers hold only the parts that change, and line up exactly with the base picture.
+//   Hover "Email me": a pulse runs to the bust, its lines light up and it looks at you.
+//   Hover "Read my CV": both points light up and the bust reads a tablet.
+//   Hover the bust: a lantern shows the other stone (`lantern` layer: that statue on this theme's wall). Click: the other stone and theme spread from there.
+const stones = [
+	{ theme: 'light', layers: ['closed', 'lit', 'read', 'look', 'lantern'] },
+	{ theme: 'dark', layers: ['closed', 'lit', 'read', 'look', 'lantern'] },
+];
+const picture = (name: string) => ({
+	src: `/images/bust/${name}-1400.webp`,
+	srcset: `/images/bust/${name}-800.webp 800w, /images/bust/${name}-1400.webp 1400w`,
+	sizes: '(max-width: 56rem) 90vw, 35rem',
+	width: 1752,
+	height: 2336,
+	loading: 'lazy' as const,
+});
+---
+
+<div class="bust" id="bust">
+	{stones.map(({ theme, layers }) => (
+		<div class:list={['stone', theme]}>
+			<img class="base" {...picture(theme)} fetchpriority="high" alt="Stone bust of Martin Kavík, hand on chin, with bronze circuit lines in the stone" />
+			{layers.map((layer) => <img {...picture(`${theme}-${layer}`)} class:list={['layer', layer]} fetchpriority="low" alt="" />)}
+		</div>
+	))}
+</div>
+
+<script>
+	const root = document.documentElement;
+	const hero = document.querySelector<HTMLElement>('.hero')!;
+	const bust = document.getElementById('bust')!;
+	const themeButton = document.getElementById('theme')!;
+	const calm = matchMedia('(prefers-reduced-motion: reduce)');
+	const lanterns = bust.querySelectorAll<HTMLElement>('.lantern');
+	const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+	// The layers and the hidden stone load only after the page itself.
+	const ready = () => {
+		bust.classList.add('ready');
+		for (const img of bust.querySelectorAll<HTMLImageElement>('.base')) img.loading = 'eager';
+	};
+	if (document.readyState === 'complete') ready();
+	else addEventListener('load', ready);
+
+	/* Poses: each new one cancels the one in progress. */
+	let run = 0;
+	async function pose(name: 'rest' | 'wake' | 'read') {
+		const id = ++run;
+		const show = (layer: string, on: boolean) => bust.toggleAttribute(`data-${layer}`, on);
+		const shown = (layer: string) => bust.hasAttribute(`data-${layer}`);
+		const after = async (ms: number) => { await wait(calm.matches ? 0 : ms); return id === run; };
+
+		hero.classList.toggle('waking', name === 'wake');
+		hero.classList.toggle('reading', name === 'read');
+		if (name === 'wake') {
+			if (!await after(450)) return;
+			show('lit', true);
+			if (!await after(650)) return;
+		} else show('lit', false);
+
+		// The head moves behind a blink.
+		const turned = name === 'wake' ? 'look' : name === 'read' ? 'read' : '';
+		if (!turned && !shown('look') && !shown('read')) return show('closed', false);
+		show('closed', true);
+		if (!await after(120)) return;
+		show('look', turned === 'look');
+		show('read', turned === 'read');
+		if (!await after(200)) return;
+		show('closed', false);
+	}
+
+	let leaving = 0;
+	for (const link of document.querySelectorAll<HTMLElement>('[data-bust]')) {
+		const start = () => { clearTimeout(leaving); pose(link.dataset.bust as 'wake' | 'read'); };
+		const stop = () => { clearTimeout(leaving); leaving = window.setTimeout(() => pose('rest'), 90); };
+		link.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') start(); });
+		link.addEventListener('pointerleave', (event) => { if (event.pointerType === 'mouse') stop(); });
+		link.addEventListener('focus', () => { if (link.matches(':focus-visible')) start(); });
+		link.addEventListener('blur', stop);
+	}
+
+	// Phones have no hover, so there the bust wakes up once, when it first comes into view.
+	if (matchMedia('(hover: none)').matches && !calm.matches) {
+		new IntersectionObserver(async ([entry], observer) => {
+			if (!entry.isIntersecting) return;
+			observer.disconnect();
+			await wait(900);
+			pose('wake');
+			await wait(4200);
+			pose('rest');
+		}, { threshold: 0.6 }).observe(bust);
+	}
+
+	/* Lantern. After a click it stays off until the mouse moves away, so the new stone is seen first. */
+	let clicked: [number, number] | null = null;
+	bust.addEventListener('pointermove', ({ pointerType, clientX: x, clientY: y }) => {
+		if (pointerType !== 'mouse') return;
+		if (clicked && Math.hypot(x - clicked[0], y - clicked[1]) < 80) return;
+		clicked = null;
+		const box = [...lanterns].find((img) => img.offsetParent)?.getBoundingClientRect();
+		if (!box) return;
+		bust.style.setProperty('--x', `${x - box.left}px`);
+		bust.style.setProperty('--y', `${y - box.top}px`);
+		bust.classList.add('lantern-on');
+	});
+	bust.addEventListener('pointerleave', () => bust.classList.remove('lantern-on'));
+
+	/* Theme: the new stone spreads over the whole page from the click. */
+	const sync = () => themeButton.setAttribute('aria-pressed', String(root.classList.contains('theme-dark')));
+	const swap = () => {
+		localStorage.setItem('theme', root.classList.toggle('theme-dark') ? 'dark' : 'light');
+		bust.style.transition = 'none';  // the lantern goes out at once, or its last light would show in the new stone
+		bust.classList.remove('lantern-on');
+		requestAnimationFrame(() => requestAnimationFrame(() => { bust.style.transition = ''; }));
+		sync();
+	};
+	async function changeStone(x: number, y: number) {
+		if (!document.startViewTransition || calm.matches) return swap();
+		const next = bust.querySelector<HTMLImageElement>(root.classList.contains('theme-dark') ? '.light .base' : '.dark .base')!;
+		await Promise.race([next.decode().catch(() => {}), wait(300)]);
+		const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+		try {
+			await document.startViewTransition(swap).ready;
+			root.animate(
+				{ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+				{ duration: 900, easing: 'cubic-bezier(0.45, 0, 0.2, 1)', pseudoElement: '::view-transition-new(root)' },
+			);
+		} catch { /* skipped, e.g. by another click: the theme is already changed */ }
+	}
+	// The bust only repeats what the theme button does, so it stays out of the keyboard order.
+	bust.addEventListener('click', ({ clientX: x, clientY: y }) => {
+		clicked = [x, y];
+		changeStone(x, y);
+	});
+	themeButton.addEventListener('click', () => {
+		const box = themeButton.getBoundingClientRect();
+		changeStone(box.left + box.width / 2, box.top + box.height / 2);
+	});
+	sync();
+</script>
+
+<style is:global>
+	@property --lantern { syntax: '<length>'; inherits: true; initial-value: 0px; }
+	@property --dark-above { syntax: '<percentage>'; inherits: true; initial-value: 100%; }
+	::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+</style>
+
+<style>
+	.bust { position: relative; display: grid; cursor: pointer; --lantern: 0px; transition: --lantern 0.35s ease-out; }
+	.bust.lantern-on { --lantern: 8rem; }
+	.stone { grid-area: 1 / 1; display: grid; }
+	/* The photo has its own backdrop. The mask fades it into the wall; the plinth stands on the section edge. */
+	img { grid-area: 1 / 1; width: auto; height: min(46rem, calc(100svh - 4rem)); min-height: 30rem; margin-inline: auto; object-fit: contain; object-position: bottom; mask: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent), linear-gradient(transparent, #000 6%); mask-composite: intersect; mask-repeat: no-repeat; }
+
+	:global(:root.theme-dark) .light, :global(:root:not(.theme-dark)) .dark, .bust:not(.ready) .layer { display: none; }
+
+	.layer { opacity: 0; transition: opacity 0.18s; }
+	.closed { transition-duration: 0.08s; }
+	[data-closed] .closed, [data-look] .look, [data-read] .read { opacity: 1; }
+	.layer.lantern { opacity: 1; mask: radial-gradient(circle at var(--x, 50%) var(--y, 50%), #000 calc(var(--lantern) * 0.55), transparent var(--lantern)); }
+	/* The current rises from the plinth and drains back. */
+	.layer.lit { opacity: 1; --dark-above: 100%; mask: linear-gradient(transparent var(--dark-above), #000 calc(var(--dark-above) + 18%)); transition: --dark-above 0.5s ease-in; }
+	[data-lit] .layer.lit { --dark-above: -18%; transition: --dark-above 1s ease-out; }
+
+	@media (hover: none) { .layer.lantern { display: none; } }
+	@media (prefers-reduced-motion: reduce) {
+		.layer.lit, [data-lit] .layer.lit { transition: none; }
+	}
+	@media (max-width: 56rem) {
+		img { height: auto; min-height: 0; width: min(100%, 30rem); }
+	}
+</style>

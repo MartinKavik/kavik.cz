@@ -14,38 +14,18 @@ This repo uses **jj** (Jujutsu), not Git. Use `jj` commands for all version cont
 
 ## Architecture
 
-This is an Astro static site for Martin Kavík's portfolio at kavik.cz.
+This is a one-page Astro static site for Martin Kavík at kavik.cz.
 
-### Content Collections (Astro v5)
+- `src/pages/index.astro` — the whole page: content lists at the top, then markup, theme toggle script and styles
+- `src/pages/404.astro` — not-found page
+- `src/layouts/Layout.astro` — head, meta tags and the script that sets the theme before first paint
+- `src/components/Bust.astro` — the bust with its interactions (wakes up on "Email me", reads on "Read my CV", other stone on hover and click); picture layers are in `public/images/bust/`
+- `src/components/Heading.astro` — section heading that branches off the bronze trace
+- `src/styles/global.css` — fonts, colour tokens and shared styles; dark theme via the `.theme-dark` class on the root element
+- `astro.config.mjs` — redirects from the addresses of the previous multi-page site
+- `public/` — fonts, images and `documents/cv.pdf`
 
-Two content collections are defined in `src/content.config.ts`:
-
-- **work** (`src/content/work/*.md`) — Portfolio entries with fields: title, description, publishDate, tags, img, img_alt, optional links array
-- **posts** (`src/content/posts/*.md`) — Blog posts with fields: title, description, publishDate, tags, optional img/img_alt
-
-### Routing
-
-- Static pages: `src/pages/index.astro`, `about.astro`, `work.astro`, `blog.astro`, `404.astro`
-- Dynamic routes: `src/pages/work/[...slug].astro` and `src/pages/blog/[...slug].astro` for content entries
-
-### Layout
-
-All pages use `src/layouts/BaseLayout.astro` which includes:
-- `MainHead.astro` — meta tags, fonts, global styles
-- `Nav.astro` — navigation with theme toggle
-- `Footer.astro`
-
-### Styling
-
-- Global CSS in `src/styles/global.css`
-- Component-scoped styles via `<style>` tags in `.astro` files
-- Dark/light theme via `.theme-dark` class on root element
-- Background images served from `public/assets/backgrounds/`
-
-### Public Assets
-
-- `public/assets/` — background images and SVGs
-- `public/images/` — project images and portraits
+Texts, colours and fonts match the general CV.
 
 ## Browser Automation Tools
 
@@ -68,7 +48,7 @@ cargo run --release -- exec --port 9223 resize --preset tablet   # 768x1024
 cargo run --release -- exec --port 9223 resize --preset desktop  # 1024x768
 cargo run --release -- exec --port 9223 resize --preset large    # 1440x900
 cargo run --release -- exec --port 9223 resize --width 800 --height 600
-cargo run --release -- exec --port 9223 navigate --url "http://localhost:4321/about"
+cargo run --release -- exec --port 9223 navigate --url "http://localhost:4321/#about"
 cargo run --release -- exec --port 9223 status
 ```
 

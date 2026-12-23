@@ -1,435 +1,248 @@
 ---
-import { getCollection } from 'astro:content';
-// Component Imports
-import CallToAction from '../components/CallToAction.astro';
-// Page section components
-import ContactCTA from '../components/ContactCTA.astro';
-import Grid from '../components/Grid.astro';
-import Hero from '../components/Hero.astro';
-import Icon from '../components/Icon.astro';
-import Pill from '../components/Pill.astro';
-import PortfolioPreview from '../components/PortfolioPreview.astro';
-import PostPreview from '../components/PostPreview.astro';
-import Skills from '../components/Skills.astro';
-// Layout import — provides basic page elements: <head>, <nav>, <footer> etc.
-import BaseLayout from '../layouts/BaseLayout.astro';
+import Bust from '../components/Bust.astro';
+import Heading from '../components/Heading.astro';
+import Layout from '../layouts/Layout.astro';
 
-// Content Fetching: List four work projects sorted by sortOrder (lower first)
-const projects = (await getCollection('work'))
-	.sort((a, b) => (a.data.sortOrder ?? 999) - (b.data.sortOrder ?? 999))
-	.slice(0, 4);
+// Texts match the general CV.
+const nav = ['Projects', 'Experience', 'About', 'Contact'];
 
-const posts = (await getCollection('posts'))
-	.sort((a, b) => (a.data.sortOrder ?? 999) - (b.data.sortOrder ?? 999))
-	.slice(0, 3);
+const projects = [
+	{ name: 'Boon', href: 'https://boon.run', note: 'In design since 2022', text: 'Declarative dataflow language with built-in persistence for web, CLI, and hardware (FPGA). Building and debugging should feel like Factorio.' },
+	{ name: 'MoonZoon', href: 'https://github.com/MoonZoon/MoonZoon', note: '1.8k GitHub stars', text: 'Full-stack Rust/Wasm framework that abstracts away HTML and CSS. Signals instead of a virtual DOM, and real-time SSE transport.' },
+	{ name: 'Seed', href: 'https://github.com/seed-rs/seed', note: '3.8k GitHub stars', text: 'Elm-inspired Rust/Wasm framework I maintained before MoonZoon. Over 430k crates.io downloads.' },
+	{ name: 'LocalSearch', href: 'https://github.com/Stremio/local-search', note: 'For Stremio', text: 'Frontend full-text search library. Searches 20,000 film titles in a few milliseconds, without a server.' },
+	{ name: 'Trident', href: 'https://usetrident.xyz', note: '400+ GitHub stars', text: 'Solana testing framework by Ackee Blockchain, Prague. I wrote much of its first version.' },
+];
 
-// Full Astro Component Syntax:
-// https://docs.astro.build/basics/astro-components/
+const jobs = [
+	{ date: '2019 – Present', role: 'Freelance Developer & Open-Source Author', text: 'Access-control portal for Fortloq, marketing platform for Ringrev, full-text search for Stremio, and NovyWave on an EU-backed NLnet grant.' },
+	{ date: '2017 – 2019', role: 'Full-Stack Developer', text: 'Dev portal and Elasticsearch for Erste Group, e-commerce sites, and a Go test framework for esports betting.' },
+	{ date: '2013 – 2016', role: 'CTO & Developer', text: 'Led a small team at Digital Wizards Group. Built MasterCard Dělovka, a live-streamed football cannon controlled by Facebook users. 1.2M viewers, Effie Award.' },
+	{ date: '2011 – 2013', role: 'PHP & JavaScript Developer', text: 'Built a PHP and JavaScript framework and a CMS from scratch.' },
+];
+
+const drawings = [
+	{ file: 'mirror_boxer', w: 808, h: 536, alt: 'Pencil drawing of a boxer punching his own reflection in a hanging mirror' },
+	{ file: 'blue_eye', w: 710, h: 804, alt: 'Pencil drawing of half a face with one bright blue eye' },
+	{ file: 'puzzle_man', w: 800, h: 561, alt: 'Pencil drawing of a torso made of jigsaw pieces, some of them missing' },
+	{ file: 'rain_girl', w: 800, h: 563, alt: 'Pencil drawing of a woman sitting back in the rain' },
+];
+const themes = ['light', 'dark'];
 ---
 
-<BaseLayout>
-	<div class="stack gap-20 lg:gap-48">
-		<div class="wrapper stack gap-8 lg:gap-20">
-			<header class="index-hero">
-				<!-- Decorative bricks under nav -->
-				<div class="deco-bricks hero-bricks" aria-hidden="true">
-					<div class="deco-brick b1"></div>
-					<div class="deco-brick b2"></div>
-					<div class="deco-brick b3"></div>
-				</div>
-				<Hero
-					title="Martin&nbsp;Kavík"
-					tagline="15+ years building the full stack.<br>From ideas and business requirements to silicon."
-					align="start"
-				>
-					<div class="roles">
-						<Pill><Icon icon="code" size="1.33em" /> Rust & Wasm</Pill>
-						<Pill><Icon icon="pencil-line" size="1.33em" /> Product Design</Pill>
-						<Pill><Icon icon="heart" size="1.33em" /> Open Source</Pill>
+<Layout>
+	<header>
+		<nav class="shell" aria-label="Main">
+			<ul>{nav.map((name) => <li><a href={`#${name.toLowerCase()}`}>{name}</a></li>)}</ul>
+			<button id="theme" type="button" aria-label="Dark theme">
+				<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+					<circle cx="12" cy="12" r="8.5"></circle>
+					<path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"></path>
+				</svg>
+			</button>
+		</nav>
+	</header>
+
+	<main>
+		<section class="hero">
+			<svg class="wall" viewBox="0 0 1440 800" width="1440" height="800" fill="none" stroke="currentColor" aria-hidden="true">
+				<path d="M620 190H3000M620 400H3000M700 720H3000M620 190V400M1380 190V400M1300 400V720M1340 720V800"></path>
+			</svg>
+			<div class="shell">
+				<svg class="trace" viewBox="0 0 800 160" width="800" height="160" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+					{['line', 'pulse'].map((name) => <path class={name} pathLength="1" d="M760 1H624L602 23V58L580 80H22.6L.6 102V160"></path>)}
+				</svg>
+				<div class="intro">
+					<div class="title">
+						<h1>Martin <span>Kavík</span></h1>
+						<p class="role"><b>Senior Developer</b> · Designer · Toolmaker</p>
+						<p class="actions">
+							<a class="button" href="mailto:martin@kavik.cz" data-bust="wake">Email me</a>
+							<a class="button quiet" href="/documents/cv.pdf" data-bust="read">Read my CV</a>
+						</p>
 					</div>
-				</Hero>
-
-				<div class="photo-wrapper">
-					<img
-						alt="Martin Kavík enjoying coffee"
-						width="480"
-						height="620"
-						src="/images/martin_coffee.webp"
-					/>
+					<ul class="points">
+						<li><strong>15+ years</strong> of building software, with a love for design and hardware</li>
+						<li><strong>Creator</strong> of open-source frameworks and the Boon language</li>
+					</ul>
 				</div>
-			</header>
+				<Bust />
+			</div>
+		</section>
 
-			<Skills />
+		<div class="shell sections">
+			<div class="trunk">
+				<div class="rail" aria-hidden="true"></div>
+
+				<section id="projects">
+					<Heading>Projects</Heading>
+					<article class="feature">
+						<img src="/images/novywave.webp" width="1274" height="764" loading="lazy" alt="NovyWave window with a list of signals and their waveforms" />
+						<div>
+							<h3><a href="https://novywave.pages.dev">NovyWave</a></h3>
+							<p class="note">Funded by NLnet</p>
+							<p>Cross-platform waveform viewer for digital circuits, with Wasm plugins. Built with MoonZoon.</p>
+						</div>
+					</article>
+					<ul class="rows">
+						{projects.map(({ name, href, note, text }) => (
+							<li>
+								<div><h3><a href={href}>{name}</a></h3><p class="note">{note}</p></div>
+								<p>{text}</p>
+							</li>
+						))}
+					</ul>
+				</section>
+
+				<section id="experience">
+					<Heading>Experience</Heading>
+					<ul class="rows">
+						{jobs.map(({ date, role, text }) => (
+							<li>
+								<p class="note">{date}</p>
+								<div><h3>{role}</h3><p>{text}</p></div>
+							</li>
+						))}
+					</ul>
+				</section>
+
+				<section id="about">
+					<Heading>About</Heading>
+					<div class="about">
+						<div class="portrait">
+							{themes.map((theme) => <img class={theme} src={`/images/portrait-${theme}.webp`} width="800" height="800" loading="lazy" alt="Martin Kavík" />)}
+						</div>
+						<div class="story">
+							<p>I’m a curious Czech living in Prague with two hobbits and one queen.</p>
+							<p>I start with the problem, then the UI, APIs, code, and tests.</p>
+							<p>Drawing became my quiet escape, and a brutal teacher. When you create, the gaps expose what you don’t know.</p>
+						</div>
+					</div>
+					<ul class="drawings" aria-label="My drawings">
+						{drawings.map(({ file, w, h, alt }) => (
+							<li style={`--ratio: ${(w / h).toFixed(3)}`}><img src={`/images/about/${file}.jpg`} width={w} height={h} loading="lazy" alt={alt} /></li>
+						))}
+					</ul>
+				</section>
+			</div>
+
+			<section id="contact">
+				<Heading>Contact</Heading>
+				<p>Relax, write, skip the formalities.</p>
+				<p class="email"><a href="mailto:martin@kavik.cz">martin@kavik.cz</a></p>
+				<ul class="links">
+					<li><a href="/documents/cv.pdf">CV</a></li>
+					<li><a href="https://github.com/MartinKavik">GitHub</a></li>
+					<li><a href="https://www.linkedin.com/in/martinkavik/">LinkedIn</a></li>
+				</ul>
+			</section>
 		</div>
+	</main>
 
-		<main class="wrapper stack gap-20 lg:gap-48">
-			<section class="section with-background with-cta">
-				<!-- Decorative bricks for Selected Work -->
-				<div class="deco-bricks section-bricks" aria-hidden="true">
-					<div class="deco-brick b4"></div>
-					<div class="deco-brick b5"></div>
-				</div>
-				<header class="section-header stack gap-2 lg:gap-4">
-					<h2>Selected Work</h2>
-					<p>I'm mostly a toolmaker.</p>
-				</header>
-
-				<div class="gallery">
-					<Grid variant="offset-large">
-						{
-							projects.map((project) => (
-								<li>
-									<PortfolioPreview project={project} />
-								</li>
-							))
-						}
-					</Grid>
-				</div>
-
-				<div class="cta">
-					<CallToAction href="/work/">
-						View All Work
-						<Icon icon="arrow-right" size="1.2em" />
-					</CallToAction>
-				</div>
-			</section>
-
-			<section class="section with-background bg-variant with-cta">
-				<!-- Decorative bricks for News & Notes -->
-				<div class="deco-bricks section-bricks-alt" aria-hidden="true">
-					<div class="deco-brick b6"></div>
-					<div class="deco-brick b7"></div>
-				</div>
-				<header class="section-header stack gap-2 lg:gap-4">
-					<h2>News & Notes</h2>
-					<p>From the workshop.</p>
-				</header>
-
-				<div class="gallery blog-grid">
-					<Grid variant="offset">
-						{
-							posts.map((post, index) => (
-								<li>
-									<PostPreview post={post} isLatest={index === 0} />
-								</li>
-							))
-						}
-					</Grid>
-				</div>
-
-				<div class="cta">
-					<CallToAction href="/blog/">
-						View All Posts
-						<Icon icon="arrow-right" size="1.2em" />
-					</CallToAction>
-				</div>
-			</section>
-		</main>
-
-		<ContactCTA />
-	</div>
-</BaseLayout>
+	<footer class="shell">
+		<p>I’m not hired to write code —<br />I’m hired to help you with your product.</p>
+	</footer>
+</Layout>
 
 <style>
-	.index-hero {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 2rem;
-		padding-block: 2rem;
+	:global(:root.theme-dark) .light, :global(:root:not(.theme-dark)) .dark { display: none; }
+
+	header { position: absolute; inset: 0 0 auto; z-index: 2; }
+	nav { display: flex; align-items: center; justify-content: flex-end; gap: 1.5rem; padding-block: 1.25rem; }
+	nav ul { display: flex; gap: clamp(0.8rem, 3vw, 2rem); color: var(--ink); }
+	nav li a { display: block; padding-block: 0.6rem; }
+	#theme { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-right: -0.75rem; background: none; border: 0; color: var(--ink); cursor: pointer; }
+	#theme:hover { color: var(--bronze-text); }
+
+	/* Hero */
+	.hero { position: relative; overflow: hidden; background: var(--wall); }
+	.wall { position: absolute; bottom: 0; left: 50%; max-width: none; margin-left: -720px; overflow: visible; color: var(--joint); }
+	.hero .shell { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: end; min-height: min(50rem, 100svh); padding-top: 5rem; }
+	.trace { position: absolute; bottom: 0; left: calc(var(--gutter) - 2.5rem); max-width: none; color: var(--bronze); }
+	.intro { position: relative; }
+	.intro { align-self: stretch; display: flex; flex-direction: column; padding-bottom: 80px; }  /* 80px: height of the trace above the hero's edge */
+	.title { margin-block: auto; padding-block: 1rem 2rem; }
+	h1 { font: 500 clamp(2.9rem, 6.6vw, 5.5rem)/1.02 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--ink); }
+	h1 span { display: block; }
+	.role { margin-top: 1.25rem; font-size: 1.1875rem; color: var(--bronze-text); }
+	b { font-weight: 600; }
+	/* Two points wired to the trace, like notes on a schematic */
+	.points { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+	.points li { position: relative; padding: 0 0 1.75rem 1.5rem; line-height: 1.5; text-wrap: balance; }
+	.points strong { display: block; margin-bottom: 0.35rem; font: 500 1.625rem/1.2 var(--font-display); letter-spacing: 0.02em; color: var(--ink); }
+	.points li::before { content: ""; position: absolute; left: 0; top: 1.3rem; bottom: 0; width: 1.25px; background: var(--bronze); transform-origin: bottom; }
+	.points li::after { content: ""; position: absolute; left: -4.4px; top: 0.65rem; width: 10px; height: 10px; border: 1.25px solid var(--bronze); border-radius: 50%; }
+	.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+
+	/* "Email me" sends a pulse along the trace to the bust; "Read my CV" lights up the points. See Bust.astro. */
+	.pulse { stroke: var(--bronze-text); stroke-width: 3; stroke-dasharray: 0.14 1.2; stroke-dashoffset: -1; }
+	.points li::after { transition: background 0.25s, box-shadow 0.25s; }
+	.reading .points li::after { background: var(--bronze); box-shadow: 0 0 0 4px color-mix(in srgb, var(--bronze) 25%, transparent); }
+	.reading .points li + li::after { transition-delay: 0.25s; }
+
+	/* On load the signal leaves the bust and reaches both points. */
+	@media (prefers-reduced-motion: no-preference) {
+		.trace .line { stroke-dasharray: 1; animation: draw 1.6s ease-out both; }
+		.waking .pulse { animation: pulse 0.6s ease-in; }
+		.points li::before { animation: light 0.4s 0.9s ease-out both; }
+		.points li::after { animation: show 0.3s 1.25s both; }
+		.points li + li::before { animation-delay: 0.55s; }
+		.points li + li::after { animation-delay: 0.9s; }
 	}
+	@keyframes draw { from { stroke-dashoffset: 1; } }
+	@keyframes pulse { to { stroke-dashoffset: 0.14; } }
+	@keyframes show { from { opacity: 0; } }
 
-	.roles {
-		display: none;
-	}
-
-	.photo-wrapper {
-		position: relative;
-		width: min(15rem, 32vw);
-		aspect-ratio: 1 / 1;
-		border-radius: 50%;
-		padding: var(--rainbow-border-width);
-		background: var(--rainbow-gradient);
-		background-size: 200% 100%;
-		background-position: 60% 0;
-		box-shadow: var(--shadow-md);
-		transition: transform 180ms ease, box-shadow 180ms ease;
-	}
-
-	.photo-wrapper:hover {
-		transform: scale(1.025);
-		box-shadow: var(--shadow-lg);
-		animation: rainbow-shift 4s linear infinite;
-	}
-
-	.index-hero img {
-		width: 100%;
-		height: 100%;
-		display: block;
-		object-fit: cover;
-		object-position: center;
-		border-radius: 50%;
-		filter: saturate(1.05) brightness(1.02);
-	}
-
-	:global(:root:not(.theme-dark)) .index-hero img {
-		filter: saturate(1.12) brightness(1.06);
-	}
-
-	@media (min-width: 900px) {
-		.index-hero {
-			display: grid;
-			grid-template-columns: auto auto;
-			padding-inline: 2.5rem;
-			padding-block: 7rem;
-			gap: 3rem;
-			align-items: center;
-			justify-content: center;
-		}
-
-		.roles {
-			margin-top: 0.5rem;
-			display: flex;
-			gap: 0.5rem;
-		}
-
-		.photo-wrapper {
-			width: min(15rem, 100%);
-			justify-self: start;
-			align-self: center;
+	/* One bronze trace runs from the bust to the contact. It lights up as you scroll. */
+	.sections { --gap: clamp(5rem, 10vw, 8.5rem); padding-block: var(--gap); }
+	.trunk { position: relative; display: grid; gap: var(--gap); margin-bottom: var(--gap); }
+	.rail { position: absolute; left: -2.5rem; top: calc(-1 * var(--gap)); bottom: calc(-1 * var(--gap) - 8px); width: 1.25px; background: var(--joint); }
+	.rail::after { content: ""; position: absolute; inset: 0; background: var(--bronze); transform-origin: top; }
+	@supports (animation-timeline: view()) {
+		@media (prefers-reduced-motion: no-preference) {
+			.rail { view-timeline: --rail; }
+			.rail::after { animation: light linear both; animation-timeline: --rail; animation-range: cover 65vh cover calc(100% - 35vh); }
 		}
 	}
+	@keyframes light { from { transform: scaleY(0); } }
 
-	@media (prefers-reduced-motion: reduce) {
-		.photo-wrapper {
-			transition: none;
-		}
+	section[id] { scroll-margin-top: 3rem; }
+	h3 { font-size: 1.1875rem; font-weight: 600; line-height: 1.4; color: var(--ink); }
+	.note { font-size: 0.9375rem; color: var(--bronze-text); }
 
-		.photo-wrapper:hover {
-			transform: none;
-			animation: none;
-		}
+	.feature { display: grid; grid-template-columns: 1.9fr 1fr; align-items: center; gap: 1.5rem 3rem; margin-block: 2.5rem 3.5rem; }
+	.feature img { width: 100%; height: auto; }
+	.feature h3 { font-size: 1.75rem; }
+	.feature .note { margin-bottom: 0.75rem; }
+
+	.rows { display: grid; gap: 2rem; margin-top: 2.5rem; }
+	.rows li { display: grid; grid-template-columns: 13rem minmax(0, 40rem); gap: 0.25rem 2rem; align-items: baseline; }
+
+	.about { display: grid; grid-template-columns: 15rem minmax(0, 36rem); align-items: center; gap: 2rem 3rem; margin-block: 2.5rem 3rem; }
+	.portrait img { height: auto; }
+	.story { text-wrap: balance; display: grid; gap: 1rem; font-size: 1.125rem; }
+	.drawings { display: flex; gap: 0.75rem; }
+	.drawings li { flex: var(--ratio) 1 0; }
+	.drawings img { width: 100%; height: auto; }
+
+	#contact > p { margin-top: 1.5rem; font-size: 1.1875rem; }
+	#contact > .email { margin-top: 0.5rem; font-size: clamp(1.75rem, 5.5vw, 3.25rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.3; color: var(--ink); }
+	.links { display: flex; gap: 2rem; margin-top: 1.5rem; font-weight: 600; color: var(--bronze-text); }
+
+	footer { padding-bottom: clamp(3rem, 6vw, 5rem); font: 500 clamp(1.125rem, 2.2vw, 1.5rem)/1.5 var(--font-display); color: var(--bronze-text); }
+
+	@media (max-width: 76rem) { .wall { display: none; } }
+	@media (max-width: 56rem) {
+		.trace, .rail { display: none; }
+		nav { justify-content: space-between; gap: 0.5rem; }
+		.hero .shell { grid-template-columns: 1fr; padding-top: 7rem; }
+		.intro { padding-bottom: 0; }
+		.points { grid-template-columns: 1fr; gap: 0; max-width: 26rem; }
+		.points li:first-child::before { bottom: -0.65rem; }
+		.feature, .rows li, .about { grid-template-columns: 1fr; }
+		.portrait { width: 11rem; }
+		.drawings { display: grid; grid-template-columns: 1fr 1fr; }
+		.drawings img { height: 100%; object-fit: cover; object-position: top; aspect-ratio: 5 / 4; }
 	}
-
-	/* ====================================================== */
-
-	.section {
-		display: grid;
-		gap: 2rem;
-	}
-
-	.with-background {
-		position: relative;
-	}
-
-
-	.section-header {
-		justify-self: center;
-		text-align: center;
-		max-width: 50ch;
-		font-size: var(--text-md);
-		color: var(--gray-300);
-		margin-bottom: 2rem;
-	}
-
-	.section-header h2 {
-		font-size: var(--text-2xl);
-	}
-
-	@media (min-width: 50em) {
-		.section {
-			grid-template-columns: repeat(4, 1fr);
-			grid-template-areas: 'header header header header' 'gallery gallery gallery gallery';
-			gap: 5rem;
-		}
-
-		.section.with-cta {
-			grid-template-areas: 'header header header header' 'gallery gallery gallery gallery' 'cta cta cta cta';
-		}
-
-		.section-header {
-			grid-area: header;
-			font-size: var(--text-lg);
-		}
-
-		.section-header h2 {
-			font-size: var(--text-4xl);
-		}
-
-		.with-cta .section-header {
-			justify-self: center;
-			text-align: center;
-		}
-
-		.with-cta .cta {
-			justify-self: center;
-		}
-
-		.gallery {
-			grid-area: gallery;
-		}
-
-		.blog-grid {
-			max-width: 63rem;
-			margin: 0 auto;
-		}
-
-		.cta {
-			grid-area: cta;
-		}
-	}
-
-	/* ====================================================== */
-
-	.mention-card {
-		display: flex;
-		height: 7rem;
-		justify-content: center;
-		align-items: center;
-		text-align: center;
-		border: 1px solid var(--gray-800);
-		border-radius: 1.5rem;
-		color: var(--gray-300);
-		background: var(--gradient-subtle);
-		box-shadow: var(--shadow-sm);
-	}
-
-	@media (min-width: 50em) {
-		.mention-card {
-			border-radius: 1.5rem;
-			height: 9.5rem;
-		}
-	}
-
-	/* ====================================================== */
-	/* Decorative bricks */
-
-	.deco-bricks {
-		position: absolute;
-		pointer-events: none;
-		z-index: -1;
-	}
-
-	.deco-brick {
-		position: absolute;
-		opacity: 0.18;
-	}
-
-	/* Hero bricks - under nav area */
-	.hero-bricks {
-		top: -4rem;
-		left: 0;
-		right: 0;
-		height: 200px;
-	}
-
-	.hero-bricks .b1 {
-		background: #3a86ff;
-		width: 80px;
-		height: 40px;
-		left: 5%;
-		top: 20px;
-	}
-
-	.hero-bricks .b2 {
-		background: #7209b7;
-		width: 50px;
-		height: 70px;
-		right: 10%;
-		top: 60px;
-	}
-
-	.hero-bricks .b3 {
-		background: #e9c46a;
-		width: 60px;
-		height: 35px;
-		left: 25%;
-		top: 100px;
-	}
-
-	/* Section bricks - Selected Work */
-	.section-bricks {
-		top: -3rem;
-		left: 0;
-		right: 0;
-		height: 150px;
-	}
-
-	.section-bricks .b4 {
-		background: #e63946;
-		width: 70px;
-		height: 45px;
-		left: 2%;
-		top: 0;
-	}
-
-	.section-bricks .b5 {
-		background: #00b4d8;
-		width: 55px;
-		height: 55px;
-		right: 5%;
-		top: 30px;
-	}
-
-	/* Section bricks alt - News & Notes */
-	.section-bricks-alt {
-		top: -3rem;
-		left: 0;
-		right: 0;
-		height: 150px;
-	}
-
-	.section-bricks-alt .b6 {
-		background: #2a9d8f;
-		width: 60px;
-		height: 50px;
-		right: 3%;
-		top: 10px;
-	}
-
-	.section-bricks-alt .b7 {
-		background: #f72585;
-		width: 45px;
-		height: 65px;
-		left: 8%;
-		top: 40px;
-	}
-
-	@media (min-width: 50em) {
-		.hero-bricks .b1 {
-			width: 120px;
-			height: 60px;
-		}
-
-		.hero-bricks .b2 {
-			width: 80px;
-			height: 100px;
-		}
-
-		.hero-bricks .b3 {
-			width: 90px;
-			height: 50px;
-		}
-
-		.section-bricks .b4 {
-			width: 100px;
-			height: 65px;
-		}
-
-		.section-bricks .b5 {
-			width: 80px;
-			height: 80px;
-		}
-
-		.section-bricks-alt .b6 {
-			width: 90px;
-			height: 70px;
-		}
-
-		.section-bricks-alt .b7 {
-			width: 65px;
-			height: 90px;
-		}
-	}
+	@media (max-width: 24rem) { nav { font-size: 0.9375rem; } }
 </style>

@@ -1,8 +1,15 @@
 ---
-import Hero from '../components/Hero.astro';
-import BaseLayout from '../layouts/BaseLayout.astro';
+import Layout from '../layouts/Layout.astro';
 ---
 
-<BaseLayout title="Not Found" description="404 Error — this page was not found">
-	<Hero title="Page Not Found" tagline="Not found" />
-</BaseLayout>
+<Layout title="Page not found — Martin Kavík" noindex>
+	<main class="shell">
+		<h1>Page not found</h1>
+		<a class="button" href="/">Go to the homepage</a>
+	</main>
+</Layout>
+
+<style>
+	main { display: grid; align-content: center; justify-items: start; gap: 2rem; min-height: 100svh; }
+	h1 { font: 500 clamp(2rem, 6vw, 4rem)/1.1 var(--font-display); text-transform: uppercase; color: var(--ink); }
+</style>
