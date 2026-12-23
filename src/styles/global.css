@@ -3,6 +3,7 @@
 @font-face { font-family: "Cinzel"; font-weight: 500; font-display: swap; src: url("/fonts/cinzel-500.woff2") format("woff2"); }
 @font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("/fonts/inter-400.woff2") format("woff2"); }
 @font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("/fonts/inter-600.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap; src: url("/fonts/jetbrains-mono-400.woff2") format("woff2"); }
 
 :root {
 	color-scheme: light;
@@ -13,11 +14,13 @@
 	--ink-soft: #45474e;
 	--bronze: #b57c4c;       /* lines and ornaments only: too light for small text */
 	--bronze-text: #85562c;
+	--spark: #d9822b;        /* a pulse on the trace */
 	--button: #1c1d21;
 	--button-ink: #fbfaf7;
 
 	--font-display: "Cinzel", "Times New Roman", serif;
 	--font-body: "Inter", system-ui, sans-serif;
+	--font-mono: "JetBrains Mono", ui-monospace, monospace;
 	--gutter: clamp(1.25rem, 5vw, 4rem);
 }
 
@@ -30,6 +33,7 @@
 	--ink-soft: #c9c6bf;
 	--bronze: #c88a55;
 	--bronze-text: #dba56f;
+	--spark: #ffd9a3;
 	--button: #dba56f;
 	--button-ink: #17181b;
 }

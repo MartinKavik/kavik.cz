@@ -3,10 +3,7 @@
 //   Hover "Email me": a pulse runs to the bust, its lines light up and it looks at you.
 //   Hover "Read my CV": both points light up and the bust reads a tablet.
 //   Hover the bust: a lantern shows the other stone (`lantern` layer: that statue on this theme's wall). Click: the other stone and theme spread from there.
-const stones = [
-	{ theme: 'light', layers: ['closed', 'lit', 'read', 'look', 'lantern'] },
-	{ theme: 'dark', layers: ['closed', 'lit', 'read', 'look', 'lantern'] },
-];
+const themes = ['light', 'dark'];
 const picture = (name: string) => ({
 	src: `/images/bust/${name}-1400.webp`,
 	srcset: `/images/bust/${name}-800.webp 800w, /images/bust/${name}-1400.webp 1400w`,
@@ -18,10 +15,17 @@ const picture = (name: string) => ({
 ---
 
 <div class="bust" id="bust">
-	{stones.map(({ theme, layers }) => (
+	{themes.map((theme) => (
 		<div class:list={['stone', theme]}>
 			<img class="base" {...picture(theme)} fetchpriority="high" alt="Stone bust of Martin Kavík, hand on chin, with bronze circuit lines in the stone" />
-			{layers.map((layer) => <img {...picture(`${theme}-${layer}`)} class:list={['layer', layer]} fetchpriority="low" alt="" />)}
+			{['closed', 'lit'].map((layer) => <img {...picture(`${theme}-${layer}`)} class:list={['layer', layer]} fetchpriority="low" alt="" />)}
+			{[['read'], ['lit', 'look']].map((parts) => (
+				// The whole picture, so one pose can fade into the other without the thinking bust showing through.
+				<div class:list={['layer', 'pose', parts.at(-1)]}>
+					{[theme, ...parts.map((part) => `${theme}-${part}`)].map((name) => <img {...picture(name)} fetchpriority="low" alt="" />)}
+				</div>
+			))}
+			<img {...picture(`${theme}-lantern`)} class="layer lantern" fetchpriority="low" alt="" />
 		</div>
 	))}
 </div>
@@ -43,37 +47,47 @@ const picture = (name: string) => ({
 	if (document.readyState === 'complete') ready();
 	else addEventListener('load', ready);
 
-	/* Poses: each new one cancels the one in progress. */
+	/* Poses: each new one cancels the one in progress and continues from what is on screen. */
+	type Turn = 'look' | 'read' | '';
 	let run = 0;
+	let current = 'rest';
+	let turned: Turn = '';
 	async function pose(name: 'rest' | 'wake' | 'read') {
+		if (name === current) return;
+		current = name;
 		const id = ++run;
 		const show = (layer: string, on: boolean) => bust.toggleAttribute(`data-${layer}`, on);
-		const shown = (layer: string) => bust.hasAttribute(`data-${layer}`);
 		const after = async (ms: number) => { await wait(calm.matches ? 0 : ms); return id === run; };
+		const turn = (to: Turn) => { bust.dataset.under = turned; bust.dataset.turn = turned = to; };
 
 		hero.classList.toggle('waking', name === 'wake');
 		hero.classList.toggle('reading', name === 'read');
 		if (name === 'wake') {
-			if (!await after(450)) return;
+			if (!await after(450)) return;  // the pulse reaches the bust
 			show('lit', true);
-			if (!await after(650)) return;
+			if (!turned && !await after(650)) return;
 		} else show('lit', false);
 
-		// The head moves behind a blink.
-		const turned = name === 'wake' ? 'look' : name === 'read' ? 'read' : '';
-		if (!turned && !shown('look') && !shown('read')) return show('closed', false);
+		const next: Turn = name === 'wake' ? 'look' : name === 'read' ? 'read' : '';
+		if (next && turned) {
+			// From one button to the other: straight into the new pose.
+			show('closed', false);
+			if (next !== turned) turn(next);
+			return;
+		}
+		if (next === turned) return show('closed', false);
+		// From thinking and back: the head moves behind a blink.
 		show('closed', true);
 		if (!await after(120)) return;
-		show('look', turned === 'look');
-		show('read', turned === 'read');
-		if (!await after(200)) return;
+		turn(next);
+		if (!await after(260)) return;
 		show('closed', false);
 	}
 
 	let leaving = 0;
 	for (const link of document.querySelectorAll<HTMLElement>('[data-bust]')) {
 		const start = () => { clearTimeout(leaving); pose(link.dataset.bust as 'wake' | 'read'); };
-		const stop = () => { clearTimeout(leaving); leaving = window.setTimeout(() => pose('rest'), 90); };
+		const stop = () => { clearTimeout(leaving); leaving = window.setTimeout(() => pose('rest'), 200); };
 		link.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') start(); });
 		link.addEventListener('pointerleave', (event) => { if (event.pointerType === 'mouse') stop(); });
 		link.addEventListener('focus', () => { if (link.matches(':focus-visible')) start(); });
@@ -147,18 +161,24 @@ const picture = (name: string) => ({
 </style>
 
 <style>
-	.bust { position: relative; display: grid; cursor: pointer; --lantern: 0px; transition: --lantern 0.35s ease-out; }
+	/* The plinth fades into the page, so the stone and the next section share one wall. */
+	.bust { position: relative; display: grid; cursor: pointer; --lantern: 0px; transition: --lantern 0.35s ease-out; mask: linear-gradient(#000 86%, transparent 99%); }
 	.bust.lantern-on { --lantern: 8rem; }
 	.stone { grid-area: 1 / 1; display: grid; }
-	/* The photo has its own backdrop. The mask fades it into the wall; the plinth stands on the section edge. */
+	/* The photo has its own backdrop. The mask fades it into the wall. */
 	img { grid-area: 1 / 1; width: auto; height: min(46rem, calc(100svh - 4rem)); min-height: 30rem; margin-inline: auto; object-fit: contain; object-position: bottom; mask: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent), linear-gradient(transparent, #000 6%); mask-composite: intersect; mask-repeat: no-repeat; }
 
 	:global(:root.theme-dark) .light, :global(:root:not(.theme-dark)) .dark, .bust:not(.ready) .layer { display: none; }
 
 	.layer { opacity: 0; transition: opacity 0.18s; }
 	.closed { transition-duration: 0.08s; }
-	[data-closed] .closed, [data-look] .look, [data-read] .read { opacity: 1; }
-	.layer.lantern { opacity: 1; mask: radial-gradient(circle at var(--x, 50%) var(--y, 50%), #000 calc(var(--lantern) * 0.55), transparent var(--lantern)); }
+	[data-closed] .closed { opacity: 1; }
+	.pose { grid-area: 1 / 1; display: grid; transition-duration: 0.26s; }
+	/* The new pose fades in over the old one, which stays whole underneath. */
+	[data-under="look"] .look, [data-under="read"] .read { z-index: 1; }
+	[data-turn="look"] .look, [data-turn="read"] .read { opacity: 1; z-index: 2; }
+	[data-turn="read"][data-under="look"] .look, [data-turn="look"][data-under="read"] .read { opacity: 0; transition: opacity 0s 0.3s; }
+	.layer.lantern { opacity: 1; z-index: 3; mask: radial-gradient(circle at var(--x, 50%) var(--y, 50%), #000 calc(var(--lantern) * 0.55), transparent var(--lantern)); }
 	/* The current rises from the plinth and drains back. */
 	.layer.lit { opacity: 1; --dark-above: 100%; mask: linear-gradient(transparent var(--dark-above), #000 calc(var(--dark-above) + 18%)); transition: --dark-above 0.5s ease-in; }
 	[data-lit] .layer.lit { --dark-above: -18%; transition: --dark-above 1s ease-out; }

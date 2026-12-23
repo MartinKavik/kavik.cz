@@ -1,0 +1,78 @@
+name: TEXT { boon section }
+steps: LIST {
+    Check[
+        id: TEXT { initial }
+        expect: LIST {
+            Value[path: TEXT { counter }, text: TEXT { 0 }]
+            Value[path: TEXT { live }, text: TEXT { 0 }]
+            Value[path: TEXT { kept }, text: TEXT { 0 }]
+        }
+    ]
+    AdvanceTime[
+        id: TEXT { three-ticks }
+        by: Duration[seconds: 9]
+        expect: LIST {
+            Value[path: TEXT { counter }, text: TEXT { 3 }]
+            Value[path: TEXT { live }, text: TEXT { 6 }]
+            Value[path: TEXT { kept }, text: TEXT { 0 }]
+        }
+    ]
+    Input[
+        id: TEXT { square }
+        action: Press[label: TEXT { square button }]
+        target: TEXT { Square }
+        source: TEXT { square_press }
+        expect: LIST {
+            Value[path: TEXT { live }, text: TEXT { 9 }]
+            Value[path: TEXT { kept }, text: TEXT { 9 }]
+        }
+    ]
+    AdvanceTime[
+        id: TEXT { one-more-tick }
+        by: Duration[seconds: 3]
+        expect: LIST {
+            Value[path: TEXT { counter }, text: TEXT { 4 }]
+            Value[path: TEXT { live }, text: TEXT { 16 }]
+            Value[path: TEXT { kept }, text: TEXT { 9 }]
+        }
+    ]
+    Input[
+        id: TEXT { square-again }
+        action: Press[label: TEXT { square button }]
+        target: TEXT { Square }
+        source: TEXT { square_press }
+        expect: LIST {
+            Value[path: TEXT { live }, text: TEXT { 16 }]
+            Value[path: TEXT { kept }, text: TEXT { 16 }]
+        }
+    ]
+    Input[
+        id: TEXT { reset }
+        action: Press[label: TEXT { reset button }]
+        target: TEXT { Reset }
+        source: TEXT { reset_press }
+        expect: LIST {
+            Value[path: TEXT { counter }, text: TEXT { 0 }]
+            Value[path: TEXT { live }, text: TEXT { 0 }]
+            Value[path: TEXT { kept }, text: TEXT { 16 }]
+        }
+    ]
+    AdvanceTime[
+        id: TEXT { tick-after-reset }
+        by: Duration[seconds: 3]
+        expect: LIST {
+            Value[path: TEXT { counter }, text: TEXT { 1 }]
+            Value[path: TEXT { live }, text: TEXT { 1 }]
+            Value[path: TEXT { kept }, text: TEXT { 16 }]
+        }
+    ]
+    Input[
+        id: TEXT { reset-again }
+        action: Press[label: TEXT { reset button }]
+        target: TEXT { Reset }
+        source: TEXT { reset_press }
+        expect: LIST {
+            Value[path: TEXT { counter }, text: TEXT { 0 }]
+        }
+    ]
+}

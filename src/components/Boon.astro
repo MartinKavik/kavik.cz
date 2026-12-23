@@ -1,0 +1,438 @@
+---
+// The Boon section: its wordmark, a few words, and one small Boon program drawn as the circuit it is. The code comes from src/boon/RUN.bn;
+// the script below plays the same steps as SCENARIO.bn there (see README).
+import program from '../boon/RUN.bn?raw';
+
+const definitions = Object.fromEntries(program.split('\n\n').map((text) => [text.split(':')[0], text.trimEnd().split('\n')]));
+const parts = [
+	{ id: 'pick', steps: [{ keyword: 'LATEST', verb: 'merges', text: 'The last press wins. Try the buttons.', names: ['double_press', 'mode'] }] },
+	{ id: 'choose', steps: [
+		{ keyword: 'WHILE', verb: 'follows', text: 'Its number changes with every tick.', names: ['live'] },
+		{ keyword: 'WHEN', verb: 'copies', text: 'Its number waits for your next press.', names: ['kept'] },
+	] },
+	{ id: 'count', steps: [{ keyword: 'LOOP', verb: 'remembers', text: 'Each tick adds one to the prior value.', names: ['tick', 'counter'] }] },
+];
+const wires: Record<string, [string, string][]> = {
+	pick: [
+		['initial', 'M200 44H222'],
+		['double', 'M112 100H138'], ['double-2', 'M202 100H222'],
+		['square', 'M112 184H138'], ['square-2', 'M202 184H222'],
+		['mode', 'M262 114H274'], ['mode-2', 'M280 120V182L294 196H358L372 210V261'],
+	],
+	choose: [
+		['counter-live', 'M16 401V118L30 104H96'], ['counter-kept', 'M16 401V310L30 296H80'],
+		['mode-3', 'M372 0V186L358 200H152'], ['mode-live', 'M152 200V148'], ['mode-kept', 'M152 200V252'],
+		['live', 'M208 104H240'], ['kept', 'M208 296H240'], ['copy', 'M88 296H96'],
+	],
+	count: [
+		['zero', 'M188 66H236'], ['reset', 'M112 118H136'], ['reset-2', 'M220 118H236'], ['restart', 'M264 92H294'],
+		['tick', 'M112 206H136'], ['step', 'M220 206H260L274 192V118L295.8 96.2'],
+		['prior', 'M300 98V248L286 262H192L178 248V228'], ['counter-1', 'M300 86V34L286 20H30L16 6V-1'],
+	],
+};
+const infinity = 'M508.5 180L571.1 115.7A92 92 0 1 1 571.1 244.3L445.9 115.7A92 92 0 1 0 445.9 244.3Z';
+/** A wire is bronze laid into a groove: its shadow, its lit lower edge, then the metal. */
+const inlay = (id: string) => ['glint', 'groove', 'wire']
+	.flatMap((layer) => wires[id].map(([name, d]) => `<path class="${layer} ${name}"${layer === 'wire' ? ` data-wire="${name}"` : ''} d="${d}"/>`))
+	.join('');
+const token = /(?<keyword>\b(?:LOOP|THEN|PRIOR|LATEST|WHILE|WHEN|SOURCE)\b|\|>|=>)|(?<name>^\w+(?=:))/g;
+const paint = (line: string) => line
+	.replace(token, (text, _k, _n, _o, _s, { keyword }) => `\u0001${keyword ? 'k' : 'n'}${text}\u0002`)
+	.replaceAll('>', '&gt;')
+	.replace(/\u0001(.)/g, '<span class="$1">')
+	.replaceAll('\u0002', '</span>');
+---
+
+<div class="about-boon">
+<div>
+<h2>
+	<svg class="branch" viewBox="0 0 34 26" width="34" height="26" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+		<path d="M.6 0L13.6 13H23"></path>
+		<circle cx="27" cy="13" r="4"></circle>
+	</svg>
+	{['light', 'dark'].map((theme) => (
+		<span class:list={['mark', theme]}>
+			<img src={`/images/boon/mark-${theme}.webp`} width="1120" height="360" loading="lazy" alt="Boon" />
+			<svg viewBox="0 0 1120 360" aria-hidden="true">
+				<mask id={`beam-${theme}`} maskUnits="userSpaceOnUse" x="0" y="0" width="1120" height="360"><path class="beam" pathLength="1" d={infinity} /></mask>
+				<image href={`/images/boon/lit-${theme}.webp`} width="1120" height="360" mask={`url(#beam-${theme})`} />
+			</svg>
+		</span>
+	))}
+</h2>
+<p class="motto">Made to be timeless</p>
+</div>
+	<div>
+		<p class="lead">Declarative dataflow language with built-in persistence, for web and desktop apps, servers, CLIs, and hardware (FPGA). Building and debugging should feel like playing Factorio: spot the bottleneck, tweak it, watch it flow.</p>
+		<p class="note">In development since 2022 · <a href="https://boon.run">boon.run</a></p>
+	</div>
+</div>
+
+<div class="program" id="program">
+	<p class="taste"><strong>Just a first taste</strong> One tiny program, and the circuit it describes.</p>
+	<div class="slab" aria-hidden="true"></div>
+	{parts.map(({ id, steps }) => (
+		<div class="part">
+			<div class="words">
+				{steps.map(({ keyword, verb, text, names }) => (
+					<div class="step">
+						<h3><span class="tile"><span>{keyword}</span></span> {verb}</h3>
+						<p>{text}</p>
+						<pre><code>{names.map((name, i) => <Fragment>{i > 0 && '\n'}{definitions[name].map((line, n) => <span class="line" data-line={`${name}-${n}`} set:html={paint(line) + '\n'} />)}</Fragment>)}</code></pre>
+					</div>
+				))}
+			</div>
+			<div class:list={['circuit', id]}><div class="board">
+				{id === 'count' && (
+					<Fragment>
+						<svg viewBox="0 0 400 290" aria-hidden="true">
+							<Fragment set:html={inlay(id)} />
+							{[['reset', 'reset_press', '0', 118], ['tick', 'tick', 'PRIOR + 1', 206]].map(([name, source, value, y]) => (
+								<Fragment>
+									<text x="75" y={Number(y) - 32}>{source}</text>
+									<g class="chip" data-chip={`then-${name}`} transform={`translate(136 ${Number(y) - 22})`}>
+										<path class="edge" d="M7 0H77L84 7V37L77 44H7L0 37V7Z" /><path class="face" d="M7 0H77L84 7V37L77 44H7L0 37V7Z" />
+										<text x="42" y="18" class="k">THEN</text>
+										<text x="42" y="35">{value}</text>
+									</g>
+								</Fragment>
+							))}
+							<g class="chip" data-chip="restart"><path class="edge" d="M236 50L264 78V106L236 134Z" /><path class="face" d="M236 50L264 78V106L236 134Z" /><text class="k small" transform="translate(252 92) rotate(-90)">LATEST</text></g>
+							<g class="chip" data-chip="loop"><circle class="face" cx="300" cy="92" r="6" /></g>
+							<text x="180" y="70">0</text>
+							<text x="239" y="245" class="k">LOOP</text>
+							<text x="239" y="281">PRIOR</text>
+							<text x="318" y="106" class="value" data-value="counter">0</text>
+							<text x="318" y="131" class="start">counter</text>
+						</svg>
+						<button type="button" data-press="reset" style="left: 18.75%; top: 40.7%">Reset</button>
+						<button id="tick" type="button" style="left: 18.75%; top: 71%"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path class="pause" d="M3.5 2V10M8.5 2V10" /><path class="play" d="M3 1.5L10.5 6L3 10.5Z" /></svg><span>Pause</span></button>
+					</Fragment>
+				)}
+				{id === 'pick' && (
+					<Fragment>
+						<svg viewBox="0 0 400 260" aria-hidden="true">
+							<Fragment set:html={inlay(id)} />
+							{[['double', 'Double', 100], ['square', 'Square', 184]].map(([name, value, y]) => (
+								<Fragment>
+									<text x="75" y={Number(y) - 32}>{name}_press</text>
+									<g class="chip" data-chip={`then-${name}`} transform={`translate(138 ${Number(y) - 22})`}>
+										<path class="edge" d="M7 0H57L64 7V37L57 44H7L0 37V7Z" /><path class="face" d="M7 0H57L64 7V37L57 44H7L0 37V7Z" />
+										<text x="32" y="18" class="k">THEN</text>
+										<text x="32" y="35">{value}</text>
+									</g>
+								</Fragment>
+							))}
+							<g class="chip" data-chip="latest"><path class="edge" d="M222 30L262 70V158L222 198Z" /><path class="face" d="M222 30L262 70V158L222 198Z" /><text class="k" transform="translate(247 114) rotate(-90)">LATEST</text></g>
+							<g class="chip" data-chip="mode"><circle class="face" cx="280" cy="114" r="6" /></g>
+							<text x="170" y="48">Double</text>
+							<text x="292" y="122" class="value word" data-value="mode">Double</text>
+							<text x="292" y="144" class="start">mode</text>
+						</svg>
+						<button type="button" data-press="double" style="left: 18.75%; top: 38.5%">Double</button>
+						<button type="button" data-press="square" style="left: 18.75%; top: 70.8%">Square</button>
+					</Fragment>
+				)}
+				{id === 'choose' && (
+					<svg viewBox="0 0 400 400" aria-hidden="true">
+						<Fragment set:html={inlay(id)} />
+						{[['live', 'WHILE', 60], ['kept', 'WHEN', 252]].map(([name, keyword, y]) => (
+							<g class="chip" data-chip={name} transform={`translate(96 ${y})`}>
+								<path class="edge" d="M8 0H104L112 8V80L104 88H8L0 80V8Z" /><path class="face" d="M8 0H104L112 8V80L104 88H8L0 80V8Z" />
+								<text x="56" y="21" class="k">{keyword}</text>
+								<text x="14" y="47" class="arm start" data-arm="Double">Double 2x</text>
+								<text x="14" y="70" class="arm start" data-arm="Square">Square x²</text>
+							</g>
+						))}
+						<text x="36" y="94" class="start">counter</text>
+						<text x="30" y="285" class="start">counter</text>
+						<text x="262" y="190" class="start">mode</text>
+						<circle class="open" cx="84" cy="296" r="3.5" />
+						<text x="248" y="118" class="value" data-value="live">0</text>
+						<text x="248" y="143" class="start">live</text>
+						<text x="248" y="310" class="value" data-value="kept">0</text>
+						<text x="248" y="335" class="start">kept</text>
+					</svg>
+				)}
+			</div></div>
+		</div>
+	))}
+</div>
+
+<script>
+	type Mode = 'Double' | 'Square';
+	const program = document.getElementById('program')!;
+	const timer = document.getElementById('tick')!;
+	const calm = matchMedia('(prefers-reduced-motion: reduce)');
+	const one = <T extends Element>(selector: string) => program.querySelector<T>(selector)!;
+	const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+	/* Drawing. Every signal moves at one speed, and a part reacts only when a signal reaches it. */
+	const SPEED = 0.8;  // drawing units per millisecond
+	const SPARK = 26;
+	function flash(ms: number, ...selectors: string[]) {
+		for (const selector of selectors) {
+			const element = one(selector);
+			element.classList.add('hot');
+			setTimeout(() => element.classList.remove('hot'), ms);
+		}
+	}
+	const line = (name: string, n: number) => `[data-line="${name}-${n}"]`;
+
+	/** Sends a spark along a wire. Resolves when its head reaches the end. */
+	async function send(name: string) {
+		if (calm.matches) return;
+		const wire = one<SVGPathElement>(`[data-wire="${name}"]`);
+		const length = wire.getTotalLength();
+		const spark = wire.cloneNode() as SVGPathElement;
+		spark.removeAttribute('data-wire');
+		spark.setAttribute('class', 'spark');
+		spark.style.strokeDasharray = `${SPARK} ${length + SPARK}`;
+		wire.after(spark);
+		spark.animate([{ strokeDashoffset: SPARK }, { strokeDashoffset: -length }], { duration: (length + SPARK) / SPEED, fill: 'both' })
+			.finished.finally(() => spark.remove());
+		await wait(length / SPEED);
+	}
+	/** Lights up a part and its line of code while a signal passes through. Resolves when the signal leaves. */
+	async function pass(chip: string, code: string, width: number) {
+		flash(Math.max(140, width / SPEED), `[data-chip="${chip}"]`, code);
+		if (!calm.matches) await wait(width / SPEED);
+	}
+	function write(name: string, value: number | string) {
+		const element = one(`[data-value="${name}"]`);
+		element.textContent = String(value);
+		element.classList.toggle('long', String(value).length > 4);
+	}
+
+	/* The program */
+	const formula = (mode: Mode, counter: number) => mode === 'Double' ? counter * 2 : counter * counter;
+	let counter = 0;
+	let arrived = 0;  // the counter's value that has reached WHILE and WHEN
+	let mode: Mode = 'Double';
+
+	const arm = () => mode === 'Double' ? 2 : 3;  // its line in WHILE and WHEN
+
+	async function follow() {
+		const value = formula(mode, arrived);
+		await pass('live', line('live', arm()), 112);
+		await send('live');
+		write('live', value);
+	}
+	/** LOOP holds a new value: it goes back to THEN as PRIOR, and out to WHILE and WHEN. */
+	async function hold(value: number) {
+		counter = value;
+		write('counter', value);
+		send('prior');
+		await pass('loop', line('counter', 5), 12);
+		await send('counter-1');
+		send('counter-kept');  // ends at the open contact: WHEN takes a value only when it is picked
+		await send('counter-live');
+		arrived = value;
+		follow();
+	}
+	async function tick() {
+		flash(140, '#tick', line('tick', 0));
+		await send('tick');
+		await pass('then-tick', line('counter', 6), 84);
+		await send('step');
+		hold(Math.min(999, counter + 1));
+	}
+	async function reset() {
+		flash(140, '[data-press="reset"]', line('tick', 1));
+		await send('reset');
+		await pass('then-reset', line('counter', 3), 84);
+		await send('reset-2');
+		restart();
+	}
+	/** A start value goes through LATEST into LOOP. */
+	async function restart() {
+		await pass('restart', line('counter', 1), 28);
+		await send('restart');
+		hold(0);
+	}
+	/** LATEST passes on the value that has just arrived. */
+	async function merge(picked: Mode) {
+		await pass('latest', line('mode', 1), 40);
+		await send('mode');
+		write('mode', picked);
+		await pass('mode', line('mode', 0), 12);
+		await send('mode-2');
+		await send('mode-3');
+		await Promise.all([send('mode-live'), send('mode-kept')]);
+		mode = picked;
+		for (const element of program.querySelectorAll<SVGElement>('[data-arm]')) element.classList.toggle('on', element.dataset.arm === mode);
+		follow();
+		const copy = formula(mode, arrived);
+		send('copy');
+		await pass('kept', line('kept', arm()), 112);
+		await send('kept');
+		write('kept', copy);
+	}
+	async function press(picked: Mode) {
+		const name = picked.toLowerCase();
+		const second = picked === 'Square' ? 1 : 0;
+		flash(140, `[data-press="${name}"]`, line('double_press', second));
+		await send(name);
+		await pass(`then-${name}`, line('mode', 3 + second), 64);
+		await send(`${name}-2`);
+		merge(picked);
+	}
+	/** The values the program starts with. */
+	function start() {
+		flash(140, line('mode', 2), line('counter', 2));
+		send('zero').then(restart);
+		send('initial').then(() => merge('Double'));
+	}
+
+	/* Time runs only while the section is on screen. The page picks a mode itself until the visitor does. */
+	let visible = false;
+	let paused = false;
+	const beam = () => document.getElementById('boon')!.classList.toggle('flowing', visible && !paused);
+	let picks = true;
+	let beats = 0;
+	let running = false;
+	function beat() {
+		if (!visible || paused || document.hidden) return;
+		if (beats++ === 0) return start();
+		tick();
+		// after the tick has run through, so the picked value matches the counter on screen
+		if (picks && beats % 3 === 0) setTimeout(() => { if (picks && !paused) press(mode === 'Double' ? 'Square' : 'Double'); }, 1500);
+	}
+	new IntersectionObserver(([entry]) => {
+		visible = entry.isIntersecting;
+		beam();
+		if (!visible || running) return;
+		running = true;
+		beat();
+		setInterval(beat, 3000);
+	}, { rootMargin: '-25% 0px' }).observe(program);
+	timer.addEventListener('click', () => {
+		paused = !paused;
+		beam();
+		timer.classList.toggle('paused', paused);
+		timer.querySelector('span')!.textContent = paused ? 'Play' : 'Pause';
+	});
+	for (const button of program.querySelectorAll<HTMLElement>('[data-press]')) {
+		button.addEventListener('click', () => {
+			if (button.dataset.press === 'reset') return reset();
+			picks = false;
+			press(button.dataset.press === 'double' ? 'Double' : 'Square');
+		});
+	}
+</script>
+
+<style>
+	:global(:root.theme-dark) .light, :global(:root:not(.theme-dark)) .dark { display: none; }
+
+	/* Wordmark. A light runs through its bronze lines, one loop per tick. */
+	h2 { position: relative; }
+	.branch { position: absolute; left: -2.5rem; top: calc(50% - 13px); max-width: none; color: var(--bronze); }
+	.mark { position: relative; display: block; margin-inline: -2%; }
+	.mark :is(img, svg) { width: 100%; height: auto; }
+	.mark svg { position: absolute; inset: 0; }
+	.mark.light img { mix-blend-mode: multiply; }
+	.beam { fill: none; stroke: #fff; stroke-width: 100; stroke-dasharray: 0.2 0.8; filter: blur(14px); animation: loop 6s linear infinite paused; }
+	:global(.flowing) .beam { animation-play-state: running; }
+	@keyframes loop { to { stroke-dashoffset: -1; } }
+
+	.about-boon { display: grid; grid-template-columns: minmax(0, 29rem) minmax(0, 35rem); gap: 1.5rem 2.5rem; align-items: center; }
+	.motto { margin-top: 0.5rem; font: 500 clamp(1.25rem, 2.4vw, 1.625rem)/1.4 var(--font-display); letter-spacing: 0.02em; color: var(--bronze-text); }
+	.lead { font-size: 1.1875rem; }
+	.note { margin-top: 0.75rem; font-size: 0.9375rem; color: var(--bronze-text); }
+	.note a { font-weight: 600; text-decoration: underline; text-underline-offset: 0.3em; }
+
+	/* The program: code on the left, its circuit laid in bronze into a slab on the right */
+	.program {
+		--marble: linear-gradient(160deg, #fff, #e6e2d9); --marble-ink: #26272b; --marble-bronze: #85562c;
+		--slab: url("/images/boon/slab-light.webp"); --slab-edge: #cfc6b4; --slab-shine: #fff; --slab-shadow: rgb(74 56 30 / 0.28);
+		--groove: #a07a54; --hole: #f1ece2; --glint: #fff; --metal: #d49a66; --face: #fdfcfa; --edge: #c4b9a4;
+		display: grid; grid-template-columns: minmax(0, 29rem) minmax(0, 35rem); column-gap: 2.5rem; margin-top: 3.5rem;
+	}
+	:global(.theme-dark) .program {
+		--slab: url("/images/boon/slab-dark.webp"); --slab-edge: #0b0d0f; --slab-shine: rgb(255 255 255 / 0.14); --slab-shadow: rgb(0 0 0 / 0.6);
+		--groove: #090a0b; --hole: #090a0b; --glint: rgb(255 255 255 / 0.13); --metal: var(--bronze); --face: #e9e6df; --edge: #8d8981;
+	}
+	.taste { grid-column: 1 / -1; margin-bottom: 1.5rem; }
+	.taste strong { margin-right: 0.5rem; font: 500 1.375rem/1.3 var(--font-display); letter-spacing: 0.02em; color: var(--ink); }
+	.part { display: contents; }
+	.words { grid-column: 1; align-self: center; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+	h3 { display: flex; align-items: center; gap: 0.75rem; font-size: 1.1875rem; font-weight: 600; line-height: 1.4; color: var(--ink); }
+	.tile { filter: drop-shadow(0 2px 0 var(--edge)) drop-shadow(0 2px 3px var(--slab-shadow)); }
+	.tile span { display: block; padding: 0.3rem 0.8rem; font: 400 0.9375rem/1.4 var(--font-mono); letter-spacing: 0.04em; color: var(--marble-bronze); background: var(--marble); clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px); }
+	.step p { margin-top: 0.5rem; }
+	pre { margin: 0.75rem 0 0 -0.75rem; font: 400 0.875rem/1.7 var(--font-mono); color: var(--ink-soft); overflow-x: auto; }
+	.line { display: block; padding-inline: 0.75rem; transition: background 0.7s; }
+	.line.hot { background: color-mix(in srgb, var(--bronze) 28%, transparent); transition-duration: 0s; }
+	pre :global(.k) { color: var(--bronze-text); }
+	pre :global(.n) { color: var(--ink); }
+
+	.slab, .circuit { grid-column: 2; }
+	.slab { grid-row: 2 / span 3; }
+	.slab, .part .circuit { border-radius: 0.375rem; }
+	.slab { background: var(--slab) center / cover; box-shadow: inset 0 1px 0 var(--slab-shine), inset 0 0 0 1px color-mix(in srgb, var(--slab-shine) 45%, transparent), 0 7px 0 var(--slab-edge), 0 2rem 3.5rem -0.75rem var(--slab-shadow); }
+	.circuit { position: relative; }
+	.part:nth-of-type(2) > * { grid-row: 2; }
+	.part:nth-of-type(3) > * { grid-row: 3; }
+	.part:nth-of-type(4) > * { grid-row: 4; }
+	.circuit { padding-inline: 2rem; font: 400 13px/1 var(--font-mono); }
+	.board { position: relative; }
+	.circuit.pick { padding-top: 1.5rem; }
+	.circuit.count { padding-bottom: 1.5rem; }
+	.circuit svg { width: 100%; height: auto; overflow: visible; }
+	.circuit :global(:is(.wire, .groove, .glint, .spark)) { fill: none; }
+	.circuit :global(.glint) { stroke: var(--glint); stroke-width: 4.5; translate: 0 1.2px; }
+	.circuit :global(.groove) { stroke: var(--groove); stroke-width: 4.25; }
+	.circuit :global(.wire) { stroke: var(--metal); stroke-width: 2.25; }
+	.circuit :global(.copy) { stroke: none; }
+	.circuit :global(.spark) { stroke: var(--spark); stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--spark)); }
+
+	text { fill: var(--ink-soft); text-anchor: middle; }
+	text.k { fill: var(--bronze-text); }
+	text.small { font-size: 11px; }
+	text.start { text-anchor: start; }
+	text.value { text-anchor: start; fill: var(--ink); font: 500 42px/1 var(--font-display); }
+	text.value.word { font-size: 24px; }
+	text.value.long:not(.word) { font-size: 28px; }
+	.chip { filter: drop-shadow(0 3px 3px var(--slab-shadow)); }
+	.chip text { fill: var(--marble-ink); }
+	.chip text.k { fill: var(--marble-bronze); }
+	.face { fill: var(--face); stroke: #fff; stroke-width: 0.75; transition: fill 0.7s; }
+	.edge { fill: var(--edge); translate: 0 2.5px; }
+	circle.face, .open { stroke: var(--bronze); stroke-width: 2.25; }
+	.open { fill: var(--hole); }
+	.chip.hot .face { fill: color-mix(in srgb, var(--spark) 60%, var(--face)); transition-duration: 0s; }
+	.arm { opacity: 0.5; transition: opacity 0.2s; }
+	.arm.on, .program:not(:has(.arm.on)) .arm[data-arm="Double"] { opacity: 1; }
+
+	/* Filled, so the things to press differ from the stones of the circuit. */
+	button { position: absolute; translate: -50% -50%; display: flex; align-items: center; justify-content: center; gap: 0.375rem; width: 20.5%; min-width: 4.5rem; height: 2.75rem; padding: 0; font: 600 0.9375rem/1 var(--font-body); color: var(--button-ink); background: var(--button); border: 0; border-radius: 0.375rem; box-shadow: 0 4px 0 color-mix(in srgb, var(--bronze) 80%, #000), 0 7px 8px var(--slab-shadow); cursor: pointer; transition: background 0.7s, transform 0.1s, box-shadow 0.1s; }
+	button:hover { background: color-mix(in srgb, var(--button) 82%, var(--button-ink)); transition-duration: 0.15s; }
+	button.hot { background: var(--spark); transition-duration: 0s; }
+	button:active, button.hot { transform: translateY(4px); box-shadow: 0 0 0 var(--bronze), 0 1px 2px var(--slab-shadow); }
+	button svg { width: 12px !important; }
+	#tick path { fill: none; stroke: currentColor; stroke-width: 2; }
+	#tick .play, #tick.paused .pause { display: none; }
+	#tick.paused .play { display: block; fill: currentColor; stroke: none; }
+
+	@media (max-width: 76rem) {
+		.program { grid-template-columns: minmax(0, 26.5rem) minmax(0, 33rem); }
+		.circuit { padding-inline: 1.25rem; }
+		pre { font-size: 0.8125rem; line-height: 1.6; }
+	}
+	@media (max-width: 56rem) {
+		.branch { display: none; }
+		.about-boon { grid-template-columns: minmax(0, 35rem); }
+		h2 { max-width: 28rem; }
+	}
+	/* Below this the code would be taller than the circuit next to it, so each part gets its own slab. */
+	@media (max-width: 66rem) {
+		.slab { display: none; }
+		.program { display: block; max-width: 33rem; }
+		.part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+		.part ~ .part { margin-top: 3.5rem; }
+		.circuit { grid-column: 1; background: var(--slab) center / cover; box-shadow: inset 0 1px 0 var(--slab-shine), 0 6px 0 var(--slab-edge), 0 1.5rem 2.5rem -0.75rem var(--slab-shadow); }
+		.part > * { grid-row: auto !important; }
+	}
+	@media (max-width: 30rem) { pre { margin-left: 0; font-size: 0.6875rem; } .line { padding-inline: 0; } button { height: 2.5rem; } .circuit { padding-inline: 0.75rem; } }
+	@media (prefers-reduced-motion: reduce) { .beam { display: none; } }
+</style>

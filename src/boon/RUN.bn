@@ -1,0 +1,49 @@
+double_press: SOURCE
+square_press: SOURCE
+
+mode:
+    LATEST {
+        Double
+        double_press |> THEN { Double }
+        square_press |> THEN { Square }
+    }
+
+live:
+    mode |> WHILE {
+        Double => counter * 2
+        Square => counter * counter
+    }
+
+kept:
+    mode |> WHEN {
+        Double => counter * 2
+        Square => counter * counter
+    }
+
+tick: Timer/interval(every: Duration[seconds: 3])
+reset_press: SOURCE
+
+counter:
+    LATEST {
+        0
+        reset_press |> THEN { 0 }
+    }
+    |> LOOP {
+        tick |> THEN { PRIOR + 1 }
+    }
+    |> Number/clamp(within: Range[from: 0, to: 999])
+
+document: Document/new(
+    root: Element/stripe(
+        element: []
+        direction: Column
+        gap: 12
+        style: []
+        items: LIST {
+            Element/label(element: [], style: [], label: TEXT { {counter} {mode} {live} {kept} })
+            Element/button(element: [events: [press: reset_press]], style: [], label: TEXT { Reset }, selected: False)
+            Element/button(element: [events: [press: double_press]], style: [], label: TEXT { Double }, selected: False)
+            Element/button(element: [events: [press: square_press]], style: [], label: TEXT { Square }, selected: False)
+        }
+    )
+)

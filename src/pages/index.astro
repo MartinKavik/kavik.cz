@@ -1,18 +1,11 @@
 ---
+import Boon from '../components/Boon.astro';
 import Bust from '../components/Bust.astro';
 import Heading from '../components/Heading.astro';
 import Layout from '../layouts/Layout.astro';
 
 // Texts match the general CV.
-const nav = ['Projects', 'Experience', 'About', 'Contact'];
-
-const projects = [
-	{ name: 'Boon', href: 'https://boon.run', note: 'In design since 2022', text: 'Declarative dataflow language with built-in persistence for web, CLI, and hardware (FPGA). Building and debugging should feel like Factorio.' },
-	{ name: 'MoonZoon', href: 'https://github.com/MoonZoon/MoonZoon', note: '1.8k GitHub stars', text: 'Full-stack Rust/Wasm framework that abstracts away HTML and CSS. Signals instead of a virtual DOM, and real-time SSE transport.' },
-	{ name: 'Seed', href: 'https://github.com/seed-rs/seed', note: '3.8k GitHub stars', text: 'Elm-inspired Rust/Wasm framework I maintained before MoonZoon. Over 430k crates.io downloads.' },
-	{ name: 'LocalSearch', href: 'https://github.com/Stremio/local-search', note: 'For Stremio', text: 'Frontend full-text search library. Searches 20,000 film titles in a few milliseconds, without a server.' },
-	{ name: 'Trident', href: 'https://usetrident.xyz', note: '400+ GitHub stars', text: 'Solana testing framework by Ackee Blockchain, Prague. I wrote much of its first version.' },
-];
+const nav = ['Boon', 'Experience', 'About', 'Contact'];
 
 const jobs = [
 	{ date: '2019 – Present', role: 'Freelance Developer & Open-Source Author', text: 'Access-control portal for Fortloq, marketing platform for Ringrev, full-text search for Stremio, and NovyWave on an EU-backed NLnet grant.' },
@@ -70,28 +63,12 @@ const themes = ['light', 'dark'];
 			</div>
 		</section>
 
-		<div class="shell sections">
+		<div class="ground"><div class="shell sections">
 			<div class="trunk">
 				<div class="rail" aria-hidden="true"></div>
 
-				<section id="projects">
-					<Heading>Projects</Heading>
-					<article class="feature">
-						<img src="/images/novywave.webp" width="1274" height="764" loading="lazy" alt="NovyWave window with a list of signals and their waveforms" />
-						<div>
-							<h3><a href="https://novywave.pages.dev">NovyWave</a></h3>
-							<p class="note">Funded by NLnet</p>
-							<p>Cross-platform waveform viewer for digital circuits, with Wasm plugins. Built with MoonZoon.</p>
-						</div>
-					</article>
-					<ul class="rows">
-						{projects.map(({ name, href, note, text }) => (
-							<li>
-								<div><h3><a href={href}>{name}</a></h3><p class="note">{note}</p></div>
-								<p>{text}</p>
-							</li>
-						))}
-					</ul>
+				<section id="boon">
+					<Boon />
 				</section>
 
 				<section id="experience">
@@ -136,7 +113,7 @@ const themes = ['light', 'dark'];
 					<li><a href="https://www.linkedin.com/in/martinkavik/">LinkedIn</a></li>
 				</ul>
 			</section>
-		</div>
+		</div></div>
 	</main>
 
 	<footer class="shell">
@@ -156,7 +133,7 @@ const themes = ['light', 'dark'];
 
 	/* Hero */
 	.hero { position: relative; overflow: hidden; background: var(--wall); }
-	.wall { position: absolute; bottom: 0; left: 50%; max-width: none; margin-left: -720px; overflow: visible; color: var(--joint); }
+	.wall { position: absolute; bottom: 0; left: 50%; max-width: none; margin-left: -720px; overflow: visible; color: var(--joint); mask: linear-gradient(#000 60%, transparent 95%); }
 	.hero .shell { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: end; min-height: min(50rem, 100svh); padding-top: 5rem; }
 	.trace { position: absolute; bottom: 0; left: calc(var(--gutter) - 2.5rem); max-width: none; color: var(--bronze); }
 	.intro { position: relative; }
@@ -194,6 +171,7 @@ const themes = ['light', 'dark'];
 	@keyframes show { from { opacity: 0; } }
 
 	/* One bronze trace runs from the bust to the contact. It lights up as you scroll. */
+	.ground { background: linear-gradient(var(--wall), var(--page) 30rem); }  /* the wall of the bust fades out here */
 	.sections { --gap: clamp(5rem, 10vw, 8.5rem); padding-block: var(--gap); }
 	.trunk { position: relative; display: grid; gap: var(--gap); margin-bottom: var(--gap); }
 	.rail { position: absolute; left: -2.5rem; top: calc(-1 * var(--gap)); bottom: calc(-1 * var(--gap) - 8px); width: 1.25px; background: var(--joint); }
@@ -209,11 +187,6 @@ const themes = ['light', 'dark'];
 	section[id] { scroll-margin-top: 3rem; }
 	h3 { font-size: 1.1875rem; font-weight: 600; line-height: 1.4; color: var(--ink); }
 	.note { font-size: 0.9375rem; color: var(--bronze-text); }
-
-	.feature { display: grid; grid-template-columns: 1.9fr 1fr; align-items: center; gap: 1.5rem 3rem; margin-block: 2.5rem 3.5rem; }
-	.feature img { width: 100%; height: auto; }
-	.feature h3 { font-size: 1.75rem; }
-	.feature .note { margin-bottom: 0.75rem; }
 
 	.rows { display: grid; gap: 2rem; margin-top: 2.5rem; }
 	.rows li { display: grid; grid-template-columns: 13rem minmax(0, 40rem); gap: 0.25rem 2rem; align-items: baseline; }
@@ -239,7 +212,7 @@ const themes = ['light', 'dark'];
 		.intro { padding-bottom: 0; }
 		.points { grid-template-columns: 1fr; gap: 0; max-width: 26rem; }
 		.points li:first-child::before { bottom: -0.65rem; }
-		.feature, .rows li, .about { grid-template-columns: 1fr; }
+		.rows li, .about { grid-template-columns: 1fr; }
 		.portrait { width: 11rem; }
 		.drawings { display: grid; grid-template-columns: 1fr 1fr; }
 		.drawings img { height: 100%; object-fit: cover; object-position: top; aspect-ratio: 5 / 4; }

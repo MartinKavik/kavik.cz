@@ -9,7 +9,7 @@ export default defineConfig({
 	devToolbar: { enabled: false },
 	// Addresses of the previous multi-page site.
 	redirects: {
-		'/work': '/#projects',
+		'/work': '/#boon',
 		'/about': '/#about',
 		'/shelf': '/#about',
 		'/blog': '/',
